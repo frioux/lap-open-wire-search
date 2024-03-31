@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+        <head>
+        </head>
+        <body>
+<form action="/search/" method="get">
+    <label for="name">Search: </label>
+    <input type="text" name="q" id="q" value="{{.Term}}" />
+    <input type="submit" value="Search" />
+</form>
+                <ol>
+                        {{ range .Matches }}<li>[<a href="{{.URL}}">Source</a>] - {{.HTMLContent}}</li> {{ end }}
+                </ol>
+        </body>
+</html>
