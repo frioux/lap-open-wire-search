@@ -2,14 +2,14 @@ package lapweb
 
 import (
 	"fmt"
-	"net/http"
 	"html/template"
+	"net/http"
 
 	"github.com/jmoiron/sqlx"
 )
 
 func search(db *sqlx.DB) http.Handler {
-	return http.HandlerFunc(func (rw http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		c := &searchCtx{db, r.URL.Query().Get("q")}
 		fmt.Println("searching for", c.Term())
 		tpl := "search.html"
@@ -33,7 +33,7 @@ func (c *Comment) HTMLContent() template.HTML {
 }
 
 type searchCtx struct {
-	db *sqlx.DB
+	db   *sqlx.DB
 	term string
 }
 

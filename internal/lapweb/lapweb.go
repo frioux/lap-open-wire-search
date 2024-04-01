@@ -1,16 +1,15 @@
 package lapweb
 
 import (
-	"net/http"
-	"net"
-	"os"
 	"embed"
 	"html/template"
+	"net"
+	"net/http"
+	"os"
 
 	"github.com/jmoiron/sqlx"
 	_ "github.com/mattn/go-sqlite3"
 )
-
 
 func Web() {
 	db, err := sqlx.Open("sqlite3", "file:db.db?cache=shared")
@@ -27,7 +26,7 @@ func Web() {
 		port = "8080"
 	}
 
-	l, err := net.Listen("tcp", ":" + port)
+	l, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		panic(err)
 	}
@@ -39,6 +38,7 @@ func Web() {
 var templates embed.FS
 
 var tpls *template.Template
+
 func init() {
 	var err error
 	tpls, err = template.ParseFS(templates, "tpl/*")

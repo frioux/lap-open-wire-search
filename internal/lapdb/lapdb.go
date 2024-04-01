@@ -1,8 +1,8 @@
 package lapdb
 
 import (
-	"fmt"
 	"database/sql"
+	"fmt"
 
 	_ "github.com/mattn/go-sqlite3"
 
@@ -15,9 +15,8 @@ func LoadDB() {
 		panic(err)
 	}
 	db.SetMaxOpenConns(1)
-	
 
-	lapscrape.ScrapeOpenWireComments(func (cs []lapscrape.Comment) bool {
+	lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
 		tx, err := db.Begin()
 		if err != nil {
 			fmt.Println(err)

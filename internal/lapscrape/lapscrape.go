@@ -2,9 +2,9 @@ package lapscrape
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"time"
-	"os"
 
 	colly "github.com/gocolly/colly/v2"
 )
@@ -25,7 +25,7 @@ func makeColly() *colly.Collector {
 	return c
 }
 
-func ScrapeOpenWireComments(fn func ([]Comment) bool) {
+func ScrapeOpenWireComments(fn func([]Comment) bool) {
 	urls := OpenWires()
 	c := colly.NewCollector()
 	c.OnHTML("html", func(e *colly.HTMLElement) {
