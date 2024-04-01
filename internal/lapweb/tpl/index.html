@@ -9,6 +9,8 @@
     <label for="name">Search: </label>
     <input type="text" name="q" id="q" value="{{.Term}}" />
     <input type="submit" value="Search" />
+    <label for="advanced">Advanced [<a href="https://www.sqlite.org/fts5.html#full_text_query_syntax">?</a>]: </label>
+    <input type="checkbox" name="advanced" id="advanced" {{.HTMLAdvanced}} />
 </form>
 
 <p>Welcome to the <a href="https://lostartpress.com/">Lost Art Press</a> <a href="https://blog.lostartpress.com/category/open-wire/">Open Wire</a> Search!  Made with love by <a href="https://foolishwood.substack.com">fREW Schmidt</a>.  For questions about this search tool feel free to email fREW.  Not affiliated with Lost Art Press.</p>

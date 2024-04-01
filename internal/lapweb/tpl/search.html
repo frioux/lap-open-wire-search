@@ -8,6 +8,8 @@
 <form action="/" method="get">
     <label for="name">Search: </label>
     <input type="text" name="q" id="q" value="{{.Term}}" />
+    <label for="advanced">Advanced [<a href="https://www.sqlite.org/fts5.html#full_text_query_syntax">?</a>]: </label>
+    <input type="checkbox" name="advanced" id="advanced" {{.HTMLAdvanced}} />
     <input type="submit" value="Search" />
 </form>
                 <ol>
