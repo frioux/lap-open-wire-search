@@ -7,16 +7,13 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/frioux/lap-open-wire-db/internal/lapdb"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func Web() {
-	db, err := sqlx.Open("sqlite3", "file:db.db?cache=shared")
-	if err != nil {
-		panic(err)
-	}
-	db.SetMaxOpenConns(1)
+	db := sqlx.NewDb(lapdb.ReadDB(), "sqlite3")
 
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
