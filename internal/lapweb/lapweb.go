@@ -3,6 +3,7 @@ package lapweb
 import (
 	"net/http"
 	"net"
+	"os"
 	"embed"
 	"html/template"
 
@@ -21,7 +22,12 @@ func Web() {
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
 
-	l, err := net.Listen("tcp", ":8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	l, err := net.Listen("tcp", ":" + port)
 	if err != nil {
 		panic(err)
 	}
