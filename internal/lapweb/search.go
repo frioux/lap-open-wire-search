@@ -17,7 +17,6 @@ func search(db *sqlx.DB) http.Handler {
 			r.URL.Query().Get("q"),
 			r.URL.Query().Get("advanced") == "on",
 		}
-		fmt.Println("searching for", c.Term())
 		tpl := "search.html"
 		if c.Term() == "" {
 			tpl = "index.html"
@@ -59,10 +58,9 @@ func (c *searchCtx) Matches() ([]Comment, error) {
 		return ret, nil
 	}
 	if !c.advanced {
-		fmt.Println("before", c.term)
 		c.term = lapdb.ScrubMatch(c.term)
-		fmt.Println("after", c.term)
 	}
+	fmt.Println("searching for", c.Term())
 
 	err := c.db.Select(&ret, "SELECT *, highlight(fts_comments, 4, '<b>', '</b>') as content from fts_comments(?) ORDER BY rank", c.term)
 	if err != nil {
