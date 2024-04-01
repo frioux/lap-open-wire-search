@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
         <head>
+                <title>Lost Art Press Open Wire Search: {{.Term}}</title>
         </head>
         <body>
+                <h2>Lost Art Press Open Wire Search: {{.Term}}</h2>
 <form action="/search/" method="get">
     <label for="name">Search: </label>
     <input type="text" name="q" id="q" value="{{.Term}}" />

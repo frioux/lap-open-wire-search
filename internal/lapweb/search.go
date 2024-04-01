@@ -12,7 +12,12 @@ func search(db *sqlx.DB) http.Handler {
 	return http.HandlerFunc(func (rw http.ResponseWriter, r *http.Request) {
 		c := &searchCtx{db, r.URL.Query().Get("q")}
 		fmt.Println("searching for", c.Term())
-		err := tpls.ExecuteTemplate(rw, "search.html", c)
+		tpl := "search.html"
+		if c.Term() == "" {
+			tpl = "index.html"
+		}
+
+		err := tpls.ExecuteTemplate(rw, tpl, c)
 		if err != nil {
 			panic(err)
 		}
