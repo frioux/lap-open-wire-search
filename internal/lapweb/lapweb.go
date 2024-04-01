@@ -17,6 +17,7 @@ func Web() {
 
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
+	mux.Handle("/favicon.ico", emoji('🪚'))
 
 	port := os.Getenv("PORT")
 	if port == "" {
