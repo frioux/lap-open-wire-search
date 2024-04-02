@@ -55,13 +55,6 @@ func LoadDB() {
 		}
 		defer tx.Commit()
 
-		rcStmt, err := tx.Prepare("INSERT INTO raw_comments (author, time, url, inreplytourl, content) VALUES (?, ?, ?, ?, ?)")
-		if err != nil {
-			fmt.Println(err)
-			return true
-		}
-		defer rcStmt.Close()
-
 		fcStmt, err := tx.Prepare("INSERT INTO fts_comments (author, time, url, inreplytourl, content) VALUES (?, ?, ?, ?, ?)")
 		if err != nil {
 			fmt.Println(err)
@@ -70,11 +63,6 @@ func LoadDB() {
 		defer fcStmt.Close()
 
 		for _, c := range cs {
-			_, err = rcStmt.Exec(c.Author, c.Time, c.URL, c.InReplyToURL, c.Content)
-			if err != nil {
-				fmt.Println(err)
-				return true
-			}
 			_, err = fcStmt.Exec(c.Author, c.Time, c.URL, c.InReplyToURL, c.Content)
 			if err != nil {
 				fmt.Println(err)
