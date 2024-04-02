@@ -17,7 +17,11 @@ func makeColly() *colly.Collector {
 	c := colly.NewCollector()
 	c.Limit(&colly.LimitRule{
 		DomainGlob:  "*",
-		RandomDelay: 5 * time.Second,
+		Delay: time.Second,
+		RandomDelay: time.Second,
+	})
+	c.OnRequest(func(r *colly.Request) {
+		fmt.Fprintf(os.Stderr, " -- [%s] %s\n", time.Now().Format(time.RFC3339Nano), r.URL.String())
 	})
 	c.OnError(func(r *colly.Response, err error) {
 		fmt.Println("Request URL:", r.Request.URL, "failed with response:", r, "\nError:", err)
@@ -27,7 +31,7 @@ func makeColly() *colly.Collector {
 
 func ScrapeOpenWireComments(fn func([]Comment) bool) {
 	urls := OpenWires()
-	c := colly.NewCollector()
+	c := makeColly()
 	c.OnHTML("html", func(e *colly.HTMLElement) {
 		if fn(Comments(e)) {
 			os.Exit(1)
