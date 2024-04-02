@@ -10,5 +10,4 @@ FROM alpine:edge
   RUN cd /app
   COPY --from=build /app/bin/lap-open-wire-db /app/bin/lap-open-wire-db
   COPY db.db .
-  COPY startup.sh .
-  CMD ["./startup.sh"]
+  CMD ["/app/bin/lap-open-wire-db"]
