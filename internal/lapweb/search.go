@@ -54,11 +54,11 @@ func (c *searchCtx) Term() string { return c.term }
 
 func (c *searchCtx) Matches() ([]Comment, error) {
 	ret := []Comment{}
-	if c.term == "" {
-		return ret, nil
-	}
 	if !c.advanced {
 		c.term = lapdb.ScrubMatch(c.term)
+	}
+	if c.term == "" {
+		return ret, nil
 	}
 	fmt.Println("searching for", c.Term())
 
