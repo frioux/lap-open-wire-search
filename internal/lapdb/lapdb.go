@@ -34,7 +34,7 @@ func ReadDB() *sql.DB {
 }
 
 func WriteDB() *sql.DB {
-	db, err := sql.Open("sqlite3", "file:db.db?cache=shared?_txlock=immediate")
+	db, err := sql.Open("sqlite3", "file:db.db?cache=shared&_txlock=immediate")
 	if err != nil {
 		panic(err)
 	}
