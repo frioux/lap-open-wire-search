@@ -49,7 +49,7 @@ func levelNComments(e *colly.HTMLElement, level int, inReplyTo string) []Comment
 	e.ForEach("li.depth-"+strconv.Itoa(level), func(_ int, e *colly.HTMLElement) {
 		c := Comment{
 			Author:       e.ChildText("div.comment-author"),
-			Time:         e.ChildText("time"),
+			Time:         e.ChildAttr("time", "datetime"),
 			URL:          e.ChildAttr("div.comment-metadata a", "href"),
 			Content:      e.ChildText("div.comment-content"),
 			InReplyToURL: inReplyTo,

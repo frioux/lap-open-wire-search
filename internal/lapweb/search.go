@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 
@@ -42,6 +43,27 @@ type searchCtx struct {
 	term string
 	advanced bool
 }
+
+func (c *searchCtx) LastComment() (template.HTML, error) {
+	var in struct { LastTime string }
+	err := c.db.Get(&in, "SELECT MAX(time) as lasttime FROM fts_comments")
+	if err != nil {
+		return template.HTML(""), err
+	}
+	t, err := time.Parse(time.RFC3339, in.LastTime)
+	if err != nil {
+		return template.HTML(""), err
+	}
+	return template.HTML(
+		fmt.Sprintf("<time datetime='%s'>%s</time> (%s ago)",
+			in.LastTime,
+			t.Format(time.RFC1123),
+			time.Now().Sub(t).Truncate(time.Minute),
+		),
+	), nil
+}
+
+
 
 func (c *searchCtx) HTMLAdvanced() template.HTML {
 	if c.advanced {
