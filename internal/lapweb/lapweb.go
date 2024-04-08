@@ -18,6 +18,7 @@ func Web() {
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
 	mux.Handle("/favicon.ico", emoji('🪚'))
+	mux.Handle("/static/", http.FileServer(http.FS(staticFS)))
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -34,6 +35,9 @@ func Web() {
 
 //go:embed tpl/*
 var templates embed.FS
+
+//go:embed static/*
+var staticFS embed.FS
 
 var tpls *template.Template
 
