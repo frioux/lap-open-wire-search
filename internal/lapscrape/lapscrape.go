@@ -45,6 +45,7 @@ func ScrapeOpenWireComments(fn func([]Comment) bool) {
 func Comments(e *colly.HTMLElement) []Comment { return levelNComments(e, 1, e.Request.URL.String()) }
 
 func levelNComments(e *colly.HTMLElement, level int, inReplyTo string) []Comment {
+	e.DOM.Find("div.comment-likes").Remove()
 	ret := []Comment{}
 	e.ForEach("li.depth-"+strconv.Itoa(level), func(_ int, e *colly.HTMLElement) {
 		c := Comment{
