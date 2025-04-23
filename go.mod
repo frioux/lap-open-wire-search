@@ -1,6 +1,7 @@
 module github.com/frioux/lap-open-wire-db
 
-go 1.21.3
+go 1.23.0
+
 toolchain go1.24.1
 
 require (
