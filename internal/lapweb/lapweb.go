@@ -19,6 +19,10 @@ func Web() {
 	mux.Handle("/", search(db))
 	mux.Handle("/favicon.ico", emoji('🪚'))
 	mux.Handle("/static/", http.FileServer(http.FS(staticFS)))
+	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.Write([]byte("User-agent: *\nAllow: /\n"))
+	})
 
 	port := os.Getenv("PORT")
 	if port == "" {
