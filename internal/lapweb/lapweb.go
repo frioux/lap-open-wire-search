@@ -18,7 +18,7 @@ func Web() {
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
 	mux.Handle("/favicon.ico", emoji('🪚'))
-	mux.Handle("/static/", http.FileServer(http.FS(staticFS)))
+	mux.Handle("/static/", cacheControlHandler(http.FileServer(http.FS(staticFS))))
 	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		w.Write([]byte("User-agent: *\nAllow: /\n"))
@@ -51,4 +51,11 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
+}
+
+func cacheControlHandler(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=31536000") // Cache for 1 year
+		h.ServeHTTP(w, r)
+	})
 }
