@@ -65,11 +65,11 @@ func (c *searchCtx) LastComment() (template.HTML, error) {
 
 
 
-func (c *searchCtx) HTMLAdvanced() template.HTML {
+func (c *searchCtx) HTMLAdvanced() template.HTMLAttr {
 	if c.advanced {
-		return template.HTML("checked")
+		return template.HTMLAttr("checked")
 	}
-	return template.HTML("")
+	return template.HTMLAttr("")
 }
 
 func (c *searchCtx) Term() string { return c.term }
