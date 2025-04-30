@@ -2,7 +2,6 @@ package substack
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -40,20 +39,6 @@ type archiveApiInnerResponse struct {
 	SectionName string `json:"section_name"`
 }
 
-func CLI(args []string) int {
-	var app appEnv
-	err := app.fromArgs(args)
-	if err != nil {
-		return 2
-	}
-
-	if err = app.run(); err != nil {
-		fmt.Fprintf(os.Stderr, "Runtime error: %v\n", err)
-		return 1
-	}
-	return 0
-}
-
 type appEnv struct {
 	hc      http.Client
 	pubName string
@@ -63,37 +48,6 @@ type appEnv struct {
 	destFolder string
 	// fetch posts since this date (YYYY-MM-DD)
 	since time.Time
-}
-
-func (app *appEnv) fromArgs(args []string) error {
-	// Shallow copy of default client
-	app.hc = *http.DefaultClient
-	fl := flag.NewFlagSet("substackscraper", flag.ContinueOnError)
-
-	fl.StringVar(&app.pubName, "pub", "", "Name of the Substack publication to scrape (required)")
-	fl.StringVar(&app.cookie, "cookie", "", "Substack API cookie (remove the `substack.sid` prefix)")
-	fl.StringVar(&app.destFolder, "dest", ".", "Destination folder to write output to")
-	var sinceStr string
-	fl.StringVar(&sinceStr, "since", "1970-01-01", "Fetch posts since this date (YYYY-MM-DD)")
-	if err := fl.Parse(args); err != nil {
-		return err
-	}
-
-	if app.pubName == "" {
-		fmt.Fprintln(os.Stderr, "missing required flag: -pub")
-		fl.Usage()
-		return flag.ErrHelp
-	}
-
-	since, err := time.Parse("2006-01-02", sinceStr)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error parsing since date: %v\n", err)
-		fl.Usage()
-		return flag.ErrHelp
-	}
-	app.since = since
-
-	return nil
 }
 
 func (app *appEnv) run() error {
