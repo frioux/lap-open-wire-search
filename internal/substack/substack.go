@@ -44,19 +44,19 @@ type appEnv struct {
 	pubName string
 	// substack API cookie
 	cookie string
-	// folder to write output to. defaults to current directory
-	destFolder string
 	// fetch posts since this date (YYYY-MM-DD)
 	since time.Time
 }
 
-func (app *appEnv) run() error {
+// Run fetches all posts since the specified date and returns them
+func (app *appEnv) run() ([]postApiResponse, error) {
 	archive, err := app.fetchArchive()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	fmt.Printf("fetching %d posts\n", len(archive))
 
+	var posts []postApiResponse
 	for _, p := range archive {
 		slug := p.Slug
 		post, err := app.fetchPost(slug)
@@ -65,17 +65,12 @@ func (app *appEnv) run() error {
 			continue
 		}
 
-		err = app.writePost(post, p.SectionSlug)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error writing post %s: %v\n", slug, err)
-			continue
-		}
-
+		posts = append(posts, post)
 		fmt.Print(".")
 		// wait on rate limiter
 		time.Sleep(1 * time.Second)
 	}
-	return nil
+	return posts, nil
 }
 
 func (app *appEnv) fetchJSON(url string, data interface{}) error {
@@ -126,15 +121,4 @@ func (app *appEnv) fetchPost(slug string) (postApiResponse, error) {
 		return postApiResponse{}, err
 	}
 	return pr, nil
-}
-
-func (app *appEnv) writePost(post postApiResponse, sectionSlug string) error {
-	f, err := os.Create(fmt.Sprintf("%s/%s.html", app.destFolder, post.Slug))
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-
-	_, err = f.WriteString(fmt.Sprintf("<h1>%s</h1><h2>%s</h2>%s", post.Title, post.Subtitle, post.Body))
-	return err
 }
