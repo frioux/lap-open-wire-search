@@ -8,13 +8,13 @@ import (
 	"time"
 )
 
-func buildUrl(pubName string, path string) string {
+func BuildUrl(pubName string, path string) string {
 	return "https://" + pubName + ".substack.com/api/v1/" + path
 }
 
 // There are more fields than this, but these are the ones we care about
 // /api/v1/posts/:slug
-type postApiResponse struct {
+type PostApiResponse struct {
 	Id            int64     `json:"id"`
 	PublicationId int       `json:"publication_id"`
 	Type          string    `json:"type"`
@@ -28,9 +28,9 @@ type postApiResponse struct {
 }
 
 // /api/v1/archive?offset=0&limit=10
-type archiveApiResponse []archiveApiInnerResponse
+type ArchiveApiResponse []ArchiveApiInnerResponse
 
-type archiveApiInnerResponse struct {
+type ArchiveApiInnerResponse struct {
 	Slug     string    `json:"slug"`
 	PostDate time.Time `json:"post_date"`
 	// audience is 'everyone' or 'only_paid'
@@ -39,7 +39,7 @@ type archiveApiInnerResponse struct {
 	SectionName string `json:"section_name"`
 }
 
-type appEnv struct {
+type AppEnv struct {
 	hc      http.Client
 	pubName string
 	// substack API cookie
@@ -49,14 +49,14 @@ type appEnv struct {
 }
 
 // Run fetches all posts since the specified date and returns them
-func (app *appEnv) run() ([]postApiResponse, error) {
+func (app *AppEnv) Run() ([]PostApiResponse, error) {
 	archive, err := app.fetchArchive()
 	if err != nil {
 		return nil, err
 	}
 	fmt.Printf("fetching %d posts\n", len(archive))
 
-	var posts []postApiResponse
+	var posts []PostApiResponse
 	for _, p := range archive {
 		slug := p.Slug
 		post, err := app.fetchPost(slug)
@@ -73,7 +73,7 @@ func (app *appEnv) run() ([]postApiResponse, error) {
 	return posts, nil
 }
 
-func (app *appEnv) fetchJSON(url string, data interface{}) error {
+func (app *AppEnv) fetchJSON(url string, data interface{}) error {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return err
@@ -88,12 +88,12 @@ func (app *appEnv) fetchJSON(url string, data interface{}) error {
 }
 
 // fetch all archived posts after app.since
-func (app *appEnv) fetchArchive() (archiveApiResponse, error) {
+func (app *AppEnv) fetchArchive() (ArchiveApiResponse, error) {
 	offset := 0
-	var results archiveApiResponse
+	var results ArchiveApiResponse
 	for {
-		var ar archiveApiResponse
-		err := app.fetchJSON(buildUrl(app.pubName, fmt.Sprintf("archive?offset=%d&limit=%d", offset, 50)), &ar)
+		var ar ArchiveApiResponse
+		err := app.fetchJSON(BuildUrl(app.pubName, fmt.Sprintf("archive?offset=%d&limit=%d", offset, 50)), &ar)
 		if err != nil {
 			return nil, err
 		}
@@ -114,11 +114,11 @@ func (app *appEnv) fetchArchive() (archiveApiResponse, error) {
 	return results, nil
 }
 
-func (app *appEnv) fetchPost(slug string) (postApiResponse, error) {
-	var pr postApiResponse
-	err := app.fetchJSON(buildUrl(app.pubName, fmt.Sprintf("posts/%s", slug)), &pr)
+func (app *AppEnv) fetchPost(slug string) (PostApiResponse, error) {
+	var pr PostApiResponse
+	err := app.fetchJSON(BuildUrl(app.pubName, fmt.Sprintf("posts/%s", slug)), &pr)
 	if err != nil {
-		return postApiResponse{}, err
+		return PostApiResponse{}, err
 	}
 	return pr, nil
 }

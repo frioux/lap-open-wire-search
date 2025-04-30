@@ -3,5 +3,11 @@ CREATE VIRTUAL TABLE fts_comments USING fts5(
         time,
         url,
         inreplytourl,
-        content
+        content,
+        hidden
 );
+
+CREATE TABLE scrape_history (
+    last_scraped
+);
+
