@@ -5,13 +5,8 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
-	"strings"
 	"time"
-
-	html2md "github.com/JohannesKaufmann/html-to-markdown"
-	"github.com/PuerkitoBio/goquery"
 )
 
 func buildUrl(pubName string, path string) string {
@@ -64,8 +59,6 @@ type appEnv struct {
 	pubName string
 	// substack API cookie
 	cookie string
-	// html(default) or md
-	outputType string
 	// folder to write output to. defaults to current directory
 	destFolder string
 	// fetch posts since this date (YYYY-MM-DD)
@@ -79,7 +72,6 @@ func (app *appEnv) fromArgs(args []string) error {
 
 	fl.StringVar(&app.pubName, "pub", "", "Name of the Substack publication to scrape (required)")
 	fl.StringVar(&app.cookie, "cookie", "", "Substack API cookie (remove the `substack.sid` prefix)")
-	fl.StringVar(&app.outputType, "output", "md", "Output format: html or md")
 	fl.StringVar(&app.destFolder, "dest", ".", "Destination folder to write output to")
 	var sinceStr string
 	fl.StringVar(&sinceStr, "since", "1970-01-01", "Fetch posts since this date (YYYY-MM-DD)")
@@ -89,12 +81,6 @@ func (app *appEnv) fromArgs(args []string) error {
 
 	if app.pubName == "" {
 		fmt.Fprintln(os.Stderr, "missing required flag: -pub")
-		fl.Usage()
-		return flag.ErrHelp
-	}
-
-	if app.outputType != "html" && app.outputType != "md" {
-		fmt.Fprintf(os.Stderr, "invalid output type: %s", app.outputType)
 		fl.Usage()
 		return flag.ErrHelp
 	}
@@ -111,57 +97,6 @@ func (app *appEnv) fromArgs(args []string) error {
 }
 
 func (app *appEnv) run() error {
-	// substack renders picture inside a special link (called image-link)
-	imageLink := html2md.Rule{
-		Filter: []string{"a"},
-		Replacement: func(content_ string, selec *goquery.Selection, opt_ *html2md.Options) *string {
-			// If the span element has not the classname `image-link` return nil.
-			// That way the next rules will apply. In this case the commonmark rules.
-			// -> return nil -> next rule applies
-			if !selec.HasClass("image-link") {
-				return nil
-			}
-
-			// substack image link looks like this https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5647c172-e678-4e9b-89f1-c1eb86ebd2e7_990x598.png
-			// Get href. Get the part after `https%3A%2F%2F`.
-			href, ok := selec.Attr("href")
-			if !ok || strings.TrimSpace(href) == "" || strings.TrimSpace(href) == "#" {
-				return nil
-			}
-			idx := strings.Index(href, "https%3A%2F%2F")
-			if idx == -1 {
-				return nil
-			}
-			href, err := url.QueryUnescape(href[idx:])
-			if err != nil {
-				return nil
-			}
-			// Replace an old s3 bucket name
-			href = strings.Replace(href, "bucketeer-e05bbc84-baa3-437e-9518-adb32be77984", "substack-post-media", 1)
-			return html2md.String("![](" + href + ")")
-		},
-	}
-
-	internalLink := html2md.Rule{
-		Filter: []string{"a"},
-		Replacement: func(content_ string, selec *goquery.Selection, opt_ *html2md.Options) *string {
-			href, ok := selec.Attr("href")
-			if !ok || strings.TrimSpace(href) == "" || strings.TrimSpace(href) == "#" {
-				return nil
-			}
-
-			// If the link is internal, cut the hostname and return an internal markdown link.
-			hostname := "https://" + app.pubName + ".substack.com/p/"
-			if strings.HasPrefix(href, hostname) {
-				return html2md.String("[" + selec.Text() + "](" + strings.Replace(href, hostname, "", 1) + ")")
-			}
-			return nil
-		},
-	}
-
-	converter := html2md.NewConverter("", true, nil)
-	converter.AddRules(imageLink, internalLink)
-
 	archive, err := app.fetchArchive()
 	if err != nil {
 		return err
@@ -174,15 +109,6 @@ func (app *appEnv) run() error {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error fetching post %s: %v\n", slug, err)
 			continue
-		}
-
-		if app.outputType == "md" {
-			content, err := converter.ConvertString(post.Body)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "error converting post %s: %v\n", slug, err)
-				continue
-			}
-			post.Body = content
 		}
 
 		err = app.writePost(post, p.SectionSlug)
@@ -249,31 +175,12 @@ func (app *appEnv) fetchPost(slug string) (postApiResponse, error) {
 }
 
 func (app *appEnv) writePost(post postApiResponse, sectionSlug string) error {
-	f, err := os.Create(fmt.Sprintf("%s/%s.%s", app.destFolder, post.Slug, app.outputType))
-
+	f, err := os.Create(fmt.Sprintf("%s/%s.html", app.destFolder, post.Slug))
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 
-	if app.outputType == "md" {
-		_, err = f.WriteString(fmt.Sprintf(
-			`---
-title: "%s"
-date: %s
-alias: []
-tags: [%s]
----
-
-# %s
-
-%s
-
----
-
-%s`, post.Title, post.PostDate.Format("2006-01-02"), sectionSlug, post.Title, post.Subtitle, post.Body))
-	} else {
-		_, err = f.WriteString(fmt.Sprintf("<h1>%s</h1><h2>%s</h2>%s", post.Title, post.Subtitle, post.Body))
-	}
+	_, err = f.WriteString(fmt.Sprintf("<h1>%s</h1><h2>%s</h2>%s", post.Title, post.Subtitle, post.Body))
 	return err
 }
