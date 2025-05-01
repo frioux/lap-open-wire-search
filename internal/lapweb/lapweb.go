@@ -8,12 +8,10 @@ import (
 	"os"
 
 	"github.com/frioux/lap-open-wire-db/internal/lapdb"
-	"github.com/jmoiron/sqlx"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 func Web() {
-	db := sqlx.NewDb(lapdb.ReadDB(), "sqlite3")
+	db := lapdb.ReadDB().SQLX()
 
 	mux := http.NewServeMux()
 	mux.Handle("/", search(db))
