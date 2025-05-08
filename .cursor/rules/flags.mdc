@@ -1,0 +1,19 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Flag Definition and Usage in main.go
+
+All command-line flags in [main.go](mdc:main.go) must be defined using Go's standard `flag` package. Flags should be registered using the `Var` family of functions (e.g., `flag.Var`, `flag.StringVar`, `flag.BoolVar`, etc.), which require a reference to a variable rather than returning a pointer value.
+
+**Example:**
+```go
+var myFlag string
+flag.StringVar(&myFlag, "myflag", "default", "description")
+```
+**Not allowed:**
+```go
+myFlag := flag.String("myflag", "default", "description") // Avoid pointer return
+```
+This ensures all flag values are stored in variables by reference, improving clarity and consistency throughout the codebase.

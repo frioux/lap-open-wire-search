@@ -1,0 +1,66 @@
+---
+description: 
+globs: *.go
+alwaysApply: false
+---
+# Package Visibility and Interface Guidelines
+
+## Visibility Rules
+- Default to private visibility for all new methods, functions, types, and other package elements
+- Only make elements public when they are explicitly needed by other packages
+- Use the most restrictive visibility modifier that satisfies the requirements
+
+## Interface-Based Interactions
+- Packages should interact with each other through well-defined interfaces
+- Avoid direct dependencies between packages
+- Define interfaces in the package that uses them, not in a separate package
+- Use dependency injection to provide implementations of interfaces
+- Keep interfaces small and focused on the specific needs of the consuming package
+
+## Benefits
+- Better encapsulation and information hiding
+- Reduced coupling between packages
+- Easier to maintain and modify implementations
+- Clearer boundaries between packages
+- More testable code through interface-based testing
+- More flexible interface definitions that match the exact needs of the consumer
+
+## Example
+```go
+// Good: Interface defined in the package that uses it
+package user
+
+type UserService interface {
+    GetUser(id string) (*User, error)
+    CreateUser(user *User) error
+}
+
+// Implementation in a separate package
+package postgres
+
+type userService struct {
+    db *sql.DB
+}
+
+// NewUserService returns an implementation of the interface
+func NewUserService(db *sql.DB) user.UserService {
+    return &userService{db: db}
+}
+
+// Private implementation methods
+func (s *userService) GetUser(id string) (*User, error) {
+    // implementation
+}
+
+func (s *userService) CreateUser(user *User) error {
+    // implementation
+}
+```
+
+## Anti-patterns to Avoid
+- Making types or methods public "just in case" they might be needed
+- Direct package dependencies without interface abstraction
+- Exposing internal implementation details through public APIs
+- Using public fields when private fields with getters/setters would suffice
+- Defining interfaces in a separate package when they could be defined where they're used
+- Creating large interfaces that include methods not needed by the consumer

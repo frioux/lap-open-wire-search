@@ -1,0 +1,21 @@
+---
+description: 
+globs: *.go
+alwaysApply: false
+---
+# Go Variable Declaration Style
+
+When defining variables in Go, prefer to declare related variables together in a single `var` block. This improves readability and makes the relationship between variables clear. For example:
+
+```go
+var username, homeDir string
+```
+
+If variables are unrelated, they can be declared in separate `var` blocks for clarity:
+
+```go
+var username string
+var defaultPort int
+```
+
+This style should be followed throughout the codebase for consistency.

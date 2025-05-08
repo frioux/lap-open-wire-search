@@ -1,0 +1,35 @@
+---
+description: 
+globs: *.mdc
+alwaysApply: false
+---
+# Cursor Rule Generation Guide
+
+## Best Practices
+- Keep rules brief and focused on a single topic
+- Create separate rule files for different concerns
+- Use clear, descriptive filenames with `.mdc` extension
+- Reference files using `[filename.ext](mdc:filename.ext)` format
+- Write rules in Markdown format
+- Focus on practical, actionable guidance
+
+## Rule Structure
+1. Start with a clear title using `#`
+2. Use `##` for main sections
+3. Use bullet points for lists
+4. Include examples where helpful
+5. Keep content concise and scoped to one topic
+
+## Example Rule
+```markdown
+# API Documentation Guide
+- All API endpoints must be documented in [api.md](mdc:docs/api.md)
+- Include request/response examples
+- Document all parameters and return types
+```
+
+## File References
+- Rules are stored in `.cursor/rules/`
+- File paths are relative to workspace root
+- Use `mdc:` prefix for file references
+- Example: `[config.js](mdc:src/config.js)`
