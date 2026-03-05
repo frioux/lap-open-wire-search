@@ -29,17 +29,25 @@ func makeColly() *colly.Collector {
 	return c
 }
 
-func ScrapeOpenWireComments(fn func([]Comment) bool) {
+func ScrapeOpenWireComments(fn func([]Comment) bool) error {
 	urls := OpenWires()
 	c := makeColly()
+	var fnErr error
 	c.OnHTML("html", func(e *colly.HTMLElement) {
+		if fnErr != nil {
+			return
+		}
 		if fn(Comments(e)) {
-			os.Exit(1)
+			fnErr = fmt.Errorf("callback error processing %s", e.Request.URL)
 		}
 	})
 	for _, url := range urls {
+		if fnErr != nil {
+			break
+		}
 		c.Visit(url)
 	}
+	return fnErr
 }
 
 func Comments(e *colly.HTMLElement) []Comment { return levelNComments(e, 1, e.Request.URL.String()) }

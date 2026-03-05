@@ -44,10 +44,11 @@ func WriteDB() *sql.DB {
 	return db
 }
 
-func LoadDB() {
+func LoadDB() error {
 	db := WriteDB()
+	defer db.Close()
 
-	lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
+	return lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
 		tx, err := db.Begin()
 		if err != nil {
 			fmt.Println(err)

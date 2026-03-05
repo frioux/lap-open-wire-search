@@ -26,6 +26,9 @@ jobs:
           curl -L https://fly.io/install.sh | sh
           echo "$HOME/.fly/bin" >> $GITHUB_PATH
 
+      - name: Run tests
+        run: go test -tags fts5 ./...
+
       - name: Rebuild database
         run: |
           chmod +x maint/create-db.sh

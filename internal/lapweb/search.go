@@ -76,15 +76,16 @@ func (c *searchCtx) Term() string { return c.term }
 
 func (c *searchCtx) Matches() ([]Comment, error) {
 	ret := []Comment{}
+	term := c.term
 	if !c.advanced {
-		c.term = lapdb.ScrubMatch(c.term)
+		term = lapdb.ScrubMatch(term)
 	}
-	if c.term == "" {
+	if term == "" {
 		return ret, nil
 	}
-	fmt.Println("searching for", c.Term())
+	fmt.Println("searching for", term)
 
-	err := c.db.Select(&ret, "SELECT *, highlight(fts_comments, 4, '<b>', '</b>') as content from fts_comments(?) ORDER BY rank", c.term)
+	err := c.db.Select(&ret, "SELECT *, highlight(fts_comments, 4, '<b>', '</b>') as content from fts_comments(?) ORDER BY rank", term)
 	if err != nil {
 		return nil, err
 	}
