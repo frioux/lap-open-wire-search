@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git pull:*)",
+      "Bash(git:*)",
+      "Bash(go vet:*)",
+      "Bash(go test:*)",
+      "Bash(go build:*)",
+      "Bash(curl:*)",
+      "Bash(lsof:*)",
+      "Bash(sqlite3:*)"
+    ]
+  },
+  "enableAllProjectMcpServers": false
+}
