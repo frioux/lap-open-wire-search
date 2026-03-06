@@ -2,8 +2,11 @@ package lapweb
 
 import (
 	"fmt"
+	"html"
 	"html/template"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -11,21 +14,34 @@ import (
 	"github.com/frioux/lap-open-wire-db/internal/lapdb"
 )
 
+const hlStart = "{{{HLSTART}}}"
+const hlEnd = "{{{HLEND}}}"
+
 func search(db *sqlx.DB) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		c := &searchCtx{
-			db,
-			r.URL.Query().Get("q"),
-			r.URL.Query().Get("advanced") == "on",
+			db:       db,
+			term:     r.URL.Query().Get("q"),
+			advanced: r.URL.Query().Get("advanced") == "on",
 		}
 		tpl := "search.html"
 		if c.Term() == "" {
 			tpl = "index.html"
 		}
 
+		if c.Term() != "" {
+			matches, err := c.queryMatches()
+			if err != nil {
+				log.Printf("search error for %q: %s", c.term, err)
+				http.Error(rw, "Search error. Please try a different query.", http.StatusInternalServerError)
+				return
+			}
+			c.matches = matches
+		}
+
 		err := tpls.ExecuteTemplate(rw, tpl, c)
 		if err != nil {
-			panic(err)
+			log.Printf("template error: %s", err)
 		}
 	})
 }
@@ -35,17 +51,21 @@ type Comment struct {
 }
 
 func (c *Comment) HTMLContent() template.HTML {
-	return template.HTML(c.Content)
+	escaped := html.EscapeString(c.Content)
+	escaped = strings.ReplaceAll(escaped, hlStart, "<b>")
+	escaped = strings.ReplaceAll(escaped, hlEnd, "</b>")
+	return template.HTML(escaped)
 }
 
 type searchCtx struct {
-	db   *sqlx.DB
-	term string
+	db       *sqlx.DB
+	term     string
 	advanced bool
+	matches  []Comment
 }
 
 func (c *searchCtx) LastComment() (template.HTML, error) {
-	var in struct { LastTime string }
+	var in struct{ LastTime string }
 	err := c.db.Get(&in, "SELECT MAX(time) as lasttime FROM fts_comments")
 	if err != nil {
 		return template.HTML(""), err
@@ -56,14 +76,12 @@ func (c *searchCtx) LastComment() (template.HTML, error) {
 	}
 	return template.HTML(
 		fmt.Sprintf("<time datetime='%s'>%s</time> (%s ago)",
-			in.LastTime,
-			t.Format(time.RFC1123),
-			time.Now().Sub(t).Truncate(time.Minute),
+			html.EscapeString(in.LastTime),
+			html.EscapeString(t.Format(time.RFC1123)),
+			time.Since(t).Truncate(time.Minute),
 		),
 	), nil
 }
-
-
 
 func (c *searchCtx) HTMLAdvanced() template.HTMLAttr {
 	if c.advanced {
@@ -74,7 +92,11 @@ func (c *searchCtx) HTMLAdvanced() template.HTMLAttr {
 
 func (c *searchCtx) Term() string { return c.term }
 
-func (c *searchCtx) Matches() ([]Comment, error) {
+func (c *searchCtx) Matches() []Comment {
+	return c.matches
+}
+
+func (c *searchCtx) queryMatches() ([]Comment, error) {
 	ret := []Comment{}
 	term := c.term
 	if !c.advanced {
@@ -85,7 +107,7 @@ func (c *searchCtx) Matches() ([]Comment, error) {
 	}
 	fmt.Println("searching for", term)
 
-	err := c.db.Select(&ret, "SELECT *, highlight(fts_comments, 4, '<b>', '</b>') as content from fts_comments(?) ORDER BY rank", term)
+	err := c.db.Select(&ret, "SELECT author, time, url, inreplytourl, highlight(fts_comments, 4, '"+hlStart+"', '"+hlEnd+"') as content from fts_comments(?) ORDER BY rank", term)
 	if err != nil {
 		return nil, err
 	}
