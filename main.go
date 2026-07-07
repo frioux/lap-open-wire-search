@@ -11,11 +11,13 @@ import (
 
 func main() {
 	var load bool
+	var minComments int
 	flag.BoolVar(&load, "load", false, "populate the database")
+	flag.IntVar(&minComments, "min-comments", 1000, "minimum comments for a load to be considered successful; guards against deploying an empty/partial DB when scraping is blocked")
 	flag.Parse()
 
 	if load {
-		if err := lapdb.LoadDB(); err != nil {
+		if err := lapdb.LoadDB(minComments); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

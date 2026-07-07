@@ -34,6 +34,15 @@ jobs:
           chmod +x maint/create-db.sh
           ./maint/create-db.sh
 
+      - name: Verify database is populated
+        run: |
+          count=$(sqlite3 db.db "SELECT count(*) FROM fts_comments;")
+          echo "comment count: $count"
+          if [ "$count" -lt 1000 ]; then
+            echo "::error::fts_comments has only $count rows (<1000); scraping was likely blocked. Refusing to deploy an empty/partial database."
+            exit 1
+          fi
+
       - name: Deploy to Fly.io
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

@@ -13,8 +13,20 @@ type Comment struct {
 	Author, Time, URL, InReplyToURL, Content string
 }
 
+// maxRetries bounds how many times a failed request is retried before we give
+// up on it. Cloudflare occasionally returns a transient 5xx (e.g. a 520) to the
+// scraper; retrying with backoff usually clears it, which keeps a single blip
+// from producing an empty database.
+const maxRetries = 3
+
 func makeColly() *colly.Collector {
-	c := colly.NewCollector()
+	c := colly.NewCollector(
+		// Identify ourselves honestly. The site's robots.txt sets
+		// Content-Signal: search=yes, so a descriptive search-indexer UA
+		// is both accurate and less likely to trip generic bot heuristics
+		// than colly's default UA.
+		colly.UserAgent("Mozilla/5.0 (compatible; lap-open-wire-search/1.0; +https://lap-open-wire-search.fly.dev)"),
+	)
 	c.Limit(&colly.LimitRule{
 		DomainGlob:  "*",
 		Delay: time.Second,
@@ -24,7 +36,20 @@ func makeColly() *colly.Collector {
 		fmt.Fprintf(os.Stderr, " -- [%s] %s\n", time.Now().Format(time.RFC3339Nano), r.URL.String())
 	})
 	c.OnError(func(r *colly.Response, err error) {
-		fmt.Println("Request URL:", r.Request.URL, "failed with response:", r, "\nError:", err)
+		retries, _ := r.Ctx.GetAny("retries").(int)
+		if retries < maxRetries {
+			retries++
+			r.Ctx.Put("retries", retries)
+			// Linear backoff: 5s, 10s, 15s.
+			wait := time.Duration(retries) * 5 * time.Second
+			fmt.Fprintf(os.Stderr, " -- retry %d/%d in %s for %s: %v\n", retries, maxRetries, wait, r.Request.URL, err)
+			time.Sleep(wait)
+			if rerr := r.Request.Retry(); rerr != nil {
+				fmt.Println("Request URL:", r.Request.URL, "could not be retried:", rerr)
+			}
+			return
+		}
+		fmt.Println("Request URL:", r.Request.URL, "failed after", maxRetries, "retries with response:", r, "\nError:", err)
 	})
 	return c
 }

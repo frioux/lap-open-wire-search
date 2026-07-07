@@ -1,6 +1,7 @@
 package lapweb
 
 import (
+	"database/sql"
 	"fmt"
 	"html"
 	"html/template"
@@ -65,18 +66,25 @@ type searchCtx struct {
 }
 
 func (c *searchCtx) LastComment() (template.HTML, error) {
-	var in struct{ LastTime string }
-	err := c.db.Get(&in, "SELECT MAX(time) as lasttime FROM fts_comments")
+	// MAX(time) is NULL when the table is empty (e.g. a scrape that got
+	// blocked and produced an empty database). Use NullString and degrade
+	// gracefully so an empty DB doesn't 500 every page via the footer.
+	var lastTime sql.NullString
+	err := c.db.Get(&lastTime, "SELECT MAX(time) as lasttime FROM fts_comments")
 	if err != nil {
 		return template.HTML(""), err
 	}
-	t, err := time.Parse(time.RFC3339, in.LastTime)
+	if !lastTime.Valid || lastTime.String == "" {
+		return template.HTML("unknown"), nil
+	}
+	t, err := time.Parse(time.RFC3339, lastTime.String)
 	if err != nil {
-		return template.HTML(""), err
+		// An unparseable timestamp shouldn't take down the whole page.
+		return template.HTML(html.EscapeString(lastTime.String)), nil
 	}
 	return template.HTML(
 		fmt.Sprintf("<time datetime='%s'>%s</time> (%s ago)",
-			html.EscapeString(in.LastTime),
+			html.EscapeString(lastTime.String),
 			html.EscapeString(t.Format(time.RFC1123)),
 			time.Since(t).Truncate(time.Minute),
 		),

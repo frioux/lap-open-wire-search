@@ -44,11 +44,17 @@ func WriteDB() *sql.DB {
 	return db
 }
 
-func LoadDB() error {
+// LoadDB scrapes Open Wire comments into the database. It returns an error if
+// fewer than minComments were loaded, which guards against silently shipping an
+// empty or partial database when scraping is blocked (e.g. Cloudflare returning
+// an error page to a datacenter IP). Callers such as create-db.sh rely on this
+// non-zero exit to abort a deploy before overwriting good production data.
+func LoadDB(minComments int) error {
 	db := WriteDB()
 	defer db.Close()
 
-	return lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
+	total := 0
+	err := lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
 		tx, err := db.Begin()
 		if err != nil {
 			fmt.Println(err)
@@ -71,7 +77,17 @@ func LoadDB() error {
 			}
 		}
 
+		total += len(cs)
 		fmt.Println("inserted", len(cs), "comments")
 		return false
 	})
+	if err != nil {
+		return err
+	}
+
+	if total < minComments {
+		return fmt.Errorf("loaded only %d comments (minimum %d): scraping was likely blocked or failed; refusing to keep a broken database", total, minComments)
+	}
+	fmt.Println("loaded", total, "comments total")
+	return nil
 }
