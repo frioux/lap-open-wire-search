@@ -18,7 +18,9 @@ function setStatus(message, isError = false) {
 }
 
 async function fetchDatabase() {
-	const response = await fetch('db.db.gz');
+	// no-cache revalidates with the server every time (a cheap 304 when nothing
+	// changed), so a new daily database is never hidden by a stale cached copy.
+	const response = await fetch('db.db.gz', { cache: 'no-cache' });
 	if (!response.ok) {
 		throw new Error(`fetching the database failed: HTTP ${response.status}`);
 	}

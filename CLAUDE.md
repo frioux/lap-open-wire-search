@@ -38,6 +38,8 @@ node --test site/*.test.mjs
 
 Schema is in `maint/001-sqlite.sql` — a single FTS5 virtual table `fts_comments` with columns: author, time, url, inreplytourl, content. The database file `db.db` is gitignored.
 
+**Bump the database version** (`PRAGMA user_version` in `maint/001-sqlite.sql`) whenever you change the schema or what the loader stores (`internal/lapscrape`, `internal/lapdb`). A push to main reuses the already-published database unless its version differs from the one in the schema file, so without a bump the change won't show up until the next daily rebuild, and a schema change would deploy a site that doesn't match its database.
+
 ## Deployment
 
-CI runs daily via `.github/workflows/daily-deploy.yml` (also on push to main): rebuilds the database from the API, builds the static site, and deploys it to GitHub Pages. The Fly.io redirect is not deployed by CI; run `fly deploy` by hand if `cmd/redirect` changes.
+CI runs daily via `.github/workflows/daily-deploy.yml` (also on push to main): rebuilds the database from the API, builds the static site, and deploys it to GitHub Pages. A push skips the rebuild and reuses the published database when the database version is unchanged. The Fly.io redirect is not deployed by CI; run `fly deploy` by hand if `cmd/redirect` changes.

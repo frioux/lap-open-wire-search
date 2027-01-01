@@ -37,7 +37,24 @@ jobs:
           go test -tags fts5 ./...
           node --test site/*.test.mjs
 
+      # A push usually changes code, not comments, so it reuses the published
+      # database instead of spending ten minutes reloading it from the API. The
+      # daily schedule and manual runs rebuild it, and so does a push that bumps
+      # the database version (PRAGMA user_version in maint/001-sqlite.sql).
+      - name: Reuse published database
+        id: reuse
+        if: github.event_name == 'push'
+        run: |
+          want=$(sqlite3 :memory: ".read maint/001-sqlite.sql" "PRAGMA user_version;")
+          curl -fsSL --retry 3 https://frioux.github.io/lap-open-wire-search/db.db.gz | gunzip > db.db
+          have=$(sqlite3 db.db "PRAGMA user_version;")
+          echo "published database version: $have, wanted: $want"
+          if [ "$have" = "$want" ]; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Rebuild database
+        if: steps.reuse.outputs.reused != 'true'
         run: |
           chmod +x maint/create-db.sh
           ./maint/create-db.sh
