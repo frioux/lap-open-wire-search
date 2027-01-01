@@ -20,8 +20,8 @@ func main() {
 		if r.URL.RawQuery != "" {
 			u += "?" + r.URL.RawQuery
 		}
-		// Browsers cache the redirect for 30 days, so repeat visitors skip Fly entirely.
-		w.Header().Set("Cache-Control", "public, max-age=2592000")
+		// Browsers cache the redirect for a year, so repeat visitors skip Fly entirely.
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		http.Redirect(w, r, u, http.StatusMovedPermanently)
 	})))
 }
