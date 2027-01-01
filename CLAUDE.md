@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A full-text search engine for Lost Art Press "Open Wire" blog post comments. Scrapes comments from blog.lostartpress.com, stores them in an SQLite FTS5 virtual table, and serves a web search interface. Deployed to Fly.io.
+A full-text search engine for Lost Art Press "Open Wire" blog post comments. Fetches comments from blog.lostartpress.com via the WordPress.com REST API, stores them in an SQLite FTS5 virtual table, and serves a web search interface. Deployed to Fly.io.
 
 ## Build & Run Commands
 
@@ -17,10 +17,10 @@ go build -tags fts5 .
 # Run the web server (listens on :8080, or PORT env var)
 go run -tags fts5 .
 
-# Populate the database (scrapes from blog.lostartpress.com)
+# Populate the database (fetches from the WordPress.com API; takes several minutes)
 go run -tags fts5 . -load
 
-# Full database rebuild (deletes and recreates db.db, then scrapes)
+# Full database rebuild (deletes and recreates db.db, then loads)
 ./maint/create-db.sh
 
 # Run all tests
@@ -37,11 +37,11 @@ go test -tags fts5 ./internal/lapdb/ -fuzz FuzzScrubMatch
 
 Three internal packages under `internal/`:
 
-- **lapdb** — Database layer. Opens SQLite with WAL mode and FTS5. `LoadDB()` orchestrates scraping and inserting. `ScrubMatch()` sanitizes user search input by stripping non-alphanumeric characters to prevent FTS5 query syntax errors.
-- **lapscrape** — Web scraper using Colly. `OpenWires()` paginates through the Open Wire category to collect post URLs. `ScrapeOpenWireComments()` visits each post and extracts comments with their reply hierarchy (nested `depth-N` levels).
+- **lapdb** — Database layer. Opens SQLite with WAL mode and FTS5. `LoadDB()` fetches and inserts all comments in one transaction. `ScrubMatch()` sanitizes user search input by stripping non-alphanumeric characters to prevent FTS5 query syntax errors.
+- **lapscrape** — Client for the public WordPress.com REST API (v1.1), used because the blog's HTML is behind a Cloudflare challenge. `ScrapeOpenWireComments()` lists the posts in the Open Wire category, then fetches each post's comments. Requests are paced and retried because the API rate limits bursts.
 - **lapweb** — HTTP server using `net/http`. Templates and static assets are embedded via `//go:embed`. The search handler uses `index.html` for empty queries and `search.html` for results. FTS5 `highlight()` is used for result snippets.
 
-`main.go` is the entrypoint: `-load` flag triggers scraping, otherwise starts the web server.
+`main.go` is the entrypoint: `-load` flag loads the database, otherwise starts the web server.
 
 ## Database
 
@@ -49,4 +49,4 @@ Schema is in `maint/001-sqlite.sql` — a single FTS5 virtual table `fts_comment
 
 ## Deployment
 
-CI runs daily via `.github/workflows/daily-deploy.yml`: rebuilds the database from scratch by scraping, then deploys to Fly.io. Also triggers on push to main.
+CI runs daily via `.github/workflows/daily-deploy.yml`: rebuilds the database from scratch from the API, then deploys to Fly.io. Also triggers on push to main.

@@ -44,42 +44,38 @@ func WriteDB() *sql.DB {
 	return db
 }
 
-// LoadDB scrapes Open Wire comments into the database. It returns an error if
-// fewer than minComments were loaded, which guards against silently shipping an
-// empty or partial database when scraping is blocked (e.g. Cloudflare returning
-// an error page to a datacenter IP). Callers such as create-db.sh rely on this
-// non-zero exit to abort a deploy before overwriting good production data.
+// LoadDB scrapes Open Wire comments into the database in a single transaction.
+// It returns an error, inserting nothing, if scraping fails or fewer than
+// minComments were loaded, which guards against silently shipping an empty or
+// partial database. Callers such as create-db.sh rely on the resulting non-zero
+// exit to abort a deploy before overwriting good production data.
 func LoadDB(minComments int) error {
 	db := WriteDB()
 	defer db.Close()
 
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	fcStmt, err := tx.Prepare("INSERT INTO fts_comments (author, time, url, inreplytourl, content) VALUES (?, ?, ?, ?, ?)")
+	if err != nil {
+		return err
+	}
+	defer fcStmt.Close()
+
 	total := 0
-	err := lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) bool {
-		tx, err := db.Begin()
-		if err != nil {
-			fmt.Println(err)
-			return true
-		}
-		defer tx.Commit()
-
-		fcStmt, err := tx.Prepare("INSERT INTO fts_comments (author, time, url, inreplytourl, content) VALUES (?, ?, ?, ?, ?)")
-		if err != nil {
-			fmt.Println(err)
-			return true
-		}
-		defer fcStmt.Close()
-
+	err = lapscrape.ScrapeOpenWireComments(func(cs []lapscrape.Comment) error {
 		for _, c := range cs {
-			_, err = fcStmt.Exec(c.Author, c.Time, c.URL, c.InReplyToURL, c.Content)
-			if err != nil {
-				fmt.Println(err)
-				return true
+			if _, err := fcStmt.Exec(c.Author, c.Time, c.URL, c.InReplyToURL, c.Content); err != nil {
+				return err
 			}
 		}
 
 		total += len(cs)
 		fmt.Println("inserted", len(cs), "comments")
-		return false
+		return nil
 	})
 	if err != nil {
 		return err
@@ -87,6 +83,9 @@ func LoadDB(minComments int) error {
 
 	if total < minComments {
 		return fmt.Errorf("loaded only %d comments (minimum %d): scraping was likely blocked or failed; refusing to keep a broken database", total, minComments)
+	}
+	if err := tx.Commit(); err != nil {
+		return err
 	}
 	fmt.Println("loaded", total, "comments total")
 	return nil
