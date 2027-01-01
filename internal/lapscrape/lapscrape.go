@@ -198,15 +198,17 @@ func (c *client) try(u string) (body []byte, transient bool, err error) {
 
 // comments converts a post's comments to their database form. A reply points at
 // its parent; a top-level comment, or one whose parent isn't public, points at
-// the post.
+// the post. Each comment's content is followed by that of the replies beneath
+// it, so that a search also finds a comment by what was said in answer to it.
 func comments(p post, raw []apiComment) ([]Comment, error) {
-	urls := map[int]string{}
-	for _, r := range raw {
-		urls[r.ID] = r.URL
+	index := map[int]int{}
+	for i, r := range raw {
+		index[r.ID] = i
 	}
 
 	ret := make([]Comment, 0, len(raw))
-	for _, r := range raw {
+	replies := map[int][]int{} // by index, oldest first
+	for i, r := range raw {
 		inReplyTo := p.URL
 		if s := string(r.Parent); s != "false" && s != "" {
 			var parent struct {
@@ -215,8 +217,9 @@ func comments(p post, raw []apiComment) ([]Comment, error) {
 			if err := json.Unmarshal(r.Parent, &parent); err != nil {
 				return nil, fmt.Errorf("decoding parent of %s: %w", r.URL, err)
 			}
-			if u, ok := urls[parent.ID]; ok {
-				inReplyTo = u
+			if pi, ok := index[parent.ID]; ok {
+				inReplyTo = raw[pi].URL
+				replies[pi] = append(replies[pi], i)
 			}
 		}
 		content, err := text(r.Content)
@@ -235,6 +238,22 @@ func comments(p post, raw []apiComment) ([]Comment, error) {
 			InReplyToURL: inReplyTo,
 			Content:      emails.ReplaceAllLiteralString(content, redacted),
 		})
+	}
+
+	var thread func(i int) string
+	thread = func(i int) string {
+		s := ret[i].Content
+		for _, reply := range replies[i] {
+			s += "\n\n" + thread(reply)
+		}
+		return s
+	}
+	threads := make([]string, len(ret))
+	for i := range ret {
+		threads[i] = thread(i)
+	}
+	for i := range ret {
+		ret[i].Content = threads[i]
 	}
 	return ret, nil
 }

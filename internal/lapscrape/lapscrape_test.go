@@ -125,15 +125,19 @@ func TestComments(t *testing.T) {
 		comment(1, "false", "<p>Is a 2&#8243; chisel &amp; mallet OK?</p>\n<p>Thanks<br />\nAl</p>\n"),
 		comment(2, `{"ID":1,"type":"comment"}`, `<p>Yes, <a href="https://example.com">see this</a>.</p><p>Bye<br>now</p>`),
 		comment(3, `{"ID":99,"type":"comment"}`, "<p>orphan</p>\n"),
+		comment(4, `{"ID":2,"type":"comment"}`, "<p>deep</p>"),
+		comment(5, `{"ID":1,"type":"comment"}`, "<p>late</p>"),
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	const when, who = "2024-02-03T07:51:22-05:00", "Ann & Bo says:"
 	want := []Comment{
-		{who, when, postURL + "#comment-1", postURL, "Is a 2″ chisel & mallet OK?\nThanks\nAl"},
-		{who, when, postURL + "#comment-2", postURL + "#comment-1", "Yes, see this.\nBye\nnow"},
+		{who, when, postURL + "#comment-1", postURL, "Is a 2″ chisel & mallet OK?\nThanks\nAl\n\nYes, see this.\nBye\nnow\n\ndeep\n\nlate"},
+		{who, when, postURL + "#comment-2", postURL + "#comment-1", "Yes, see this.\nBye\nnow\n\ndeep"},
 		{who, when, postURL + "#comment-3", postURL, "orphan"},
+		{who, when, postURL + "#comment-4", postURL + "#comment-2", "deep"},
+		{who, when, postURL + "#comment-5", postURL + "#comment-1", "late"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
