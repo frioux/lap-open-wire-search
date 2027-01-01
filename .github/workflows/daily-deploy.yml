@@ -8,9 +8,20 @@ on:
       - main
   workflow_dispatch:  # Allows manual triggering
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   rebuild-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     
     steps:
       - name: Checkout code
@@ -27,7 +38,9 @@ jobs:
           echo "$HOME/.fly/bin" >> $GITHUB_PATH
 
       - name: Run tests
-        run: go test -tags fts5 ./...
+        run: |
+          go test -tags fts5 ./...
+          node --test site/*.test.mjs
 
       - name: Rebuild database
         run: |
@@ -42,6 +55,20 @@ jobs:
             echo "::error::fts_comments has only $count rows (<1000); scraping was likely blocked. Refusing to deploy an empty/partial database."
             exit 1
           fi
+
+      - name: Build static site
+        run: |
+          ./maint/build-site.sh
+          node --test site/*.test.mjs
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4
 
       - name: Deploy to Fly.io
         env:

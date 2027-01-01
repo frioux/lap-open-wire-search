@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta name="description" content="Lost Art Press Open Wire Search">
+		<title>Lost Art Press Open Wire Search</title>
+		<link href="favicon.svg" rel="icon" type="image/svg+xml">
+		<link href="css.css" rel="stylesheet">
+		<script type="module" src="app.js"></script>
+	</head>
+	<body>
+		<h2>Lost Art Press Open Wire Search</h2>
+		<form action="./" method="get">
+			<label>Search: <input type="text" name="q" id="q"></label>
+			<input type="submit" value="Search">
+			<div class="advanced">
+				<label class="advancedlabel" for="advanced">Advanced [<a href="https://www.sqlite.org/fts5.html#full_text_query_syntax">?</a>]: </label>
+				<input type="checkbox" name="advanced" id="advanced">
+			</div>
+		</form>
+		<noscript><p>Search needs JavaScript. Please enable it and reload the page.</p></noscript>
+		<p id="status" role="status"></p>
+		<ol id="results"></ol>
+
+		<p>Welcome to the <a href="https://lostartpress.com/">Lost Art Press</a> <a href="https://blog.lostartpress.com/category/open-wire/">Open Wire</a> Search!  Made with love by <a href="https://foolishwood.substack.com">fREW Schmidt</a>.  For questions about this search tool feel free to email fREW.  Not affiliated with Lost Art Press.</p>
+
+		<p>Most Recent Comment: <span id="last-comment"></span></p>
+	</body>
+</html>
