@@ -1,13 +1,10 @@
-FROM alpine:edge AS build
-  RUN apk add --no-cache --update go gcc g++
-  ENV GOPATH /app
-  COPY . /app/
-  WORKDIR /app
-  RUN CGO_ENABLED=1 GOOS=linux go install --tags fts5 -a ./...
+# The Fly.io app only redirects to the static site on GitHub Pages.
+FROM golang:alpine AS build
+WORKDIR /src
+COPY go.mod ./
+COPY cmd/redirect ./cmd/redirect
+RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /redirect ./cmd/redirect
 
-FROM alpine:edge
-  WORKDIR /app
-  RUN cd /app
-  COPY --from=build /app/bin/lap-open-wire-db /app/bin/lap-open-wire-db
-  COPY db.db .
-  CMD ["/app/bin/lap-open-wire-db"]
+FROM scratch
+COPY --from=build /redirect /redirect
+CMD ["/redirect"]

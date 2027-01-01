@@ -140,6 +140,21 @@ func TestComments(t *testing.T) {
 	}
 }
 
+func TestAnonymousAndEmails(t *testing.T) {
+	c := `{"ID":1,"URL":"u","author":{"name":""},"parent":false,` +
+		`"content":"<p>Write <a href=\"mailto:a.b@example.co.uk\">a.b@example.co.uk</a>.</p>"}`
+	got, err := serve(t, api([]string{c}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "Anonymous says:"; got[0].Author != want {
+		t.Errorf("author = %q, want %q", got[0].Author, want)
+	}
+	if want := "Write [email\u00a0protected]."; got[0].Content != want {
+		t.Errorf("content = %q, want %q", got[0].Content, want)
+	}
+}
+
 func TestErrors(t *testing.T) {
 	ok := api([]string{comment(1, "false", "hi")})
 	// failing serves ok except that comment requests get status and body.

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +43,13 @@ const (
 	// 429 or 5xx) is retried before the whole load fails.
 	maxRetries = 5
 )
+
+// emails matches addresses, which the blog hides from scrapers but the API
+// doesn't. They're replaced with what the blog serves, since the database is
+// published.
+var emails = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`)
+
+const redacted = "[email\u00a0protected]"
 
 type client struct {
 	base    string
@@ -215,13 +223,17 @@ func comments(p post, raw []apiComment) ([]Comment, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parsing content of %s: %w", r.URL, err)
 		}
+		// The default name and "says:" suffix are what the blog's pages show.
+		author := strings.TrimSpace(html.UnescapeString(r.Author.Name))
+		if author == "" {
+			author = "Anonymous"
+		}
 		ret = append(ret, Comment{
-			// The "says:" suffix is what the blog's pages show.
-			Author:       strings.TrimSpace(html.UnescapeString(r.Author.Name)) + " says:",
+			Author:       emails.ReplaceAllLiteralString(author, redacted) + " says:",
 			Time:         r.Date,
 			URL:          r.URL,
 			InReplyToURL: inReplyTo,
-			Content:      content,
+			Content:      emails.ReplaceAllLiteralString(content, redacted),
 		})
 	}
 	return ret, nil

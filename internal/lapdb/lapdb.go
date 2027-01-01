@@ -3,7 +3,6 @@ package lapdb
 import (
 	"database/sql"
 	"fmt"
-	"runtime"
 
 	_ "github.com/mattn/go-sqlite3"
 
@@ -16,21 +15,6 @@ func configureDB(db *sql.DB) {
 	db.Exec("PRAGMA cache_size = 1000000000")
 	db.Exec("PRAGMA foreign_keys = true")
 	db.Exec("PRAGMA busy_timeout = 5000")
-}
-
-func ReadDB() *sql.DB {
-	db, err := sql.Open("sqlite3", "file:db.db?cache=shared&_txlock=immediate")
-	if err != nil {
-		panic(err)
-	}
-	configureDB(db)
-	if runtime.NumCPU() > 4 {
-		db.SetMaxOpenConns(runtime.NumCPU())
-	} else {
-		db.SetMaxOpenConns(4)
-	}
-
-	return db
 }
 
 func WriteDB() *sql.DB {

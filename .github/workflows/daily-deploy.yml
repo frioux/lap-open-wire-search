@@ -32,11 +32,6 @@ jobs:
         with:
           go-version: 'stable'
 
-      - name: Install Fly.io CLI
-        run: |
-          curl -L https://fly.io/install.sh | sh
-          echo "$HOME/.fly/bin" >> $GITHUB_PATH
-
       - name: Run tests
         run: |
           go test -tags fts5 ./...
@@ -69,8 +64,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: pages
         uses: actions/deploy-pages@v4
-
-      - name: Deploy to Fly.io
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: fly deploy 
